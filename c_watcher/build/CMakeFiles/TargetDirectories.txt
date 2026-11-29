@@ -1,0 +1,4 @@
+D:/SPIG/c_watcher/build/CMakeFiles/spig_watcher.dir
+D:/SPIG/c_watcher/build/CMakeFiles/quarantine.dir
+D:/SPIG/c_watcher/build/CMakeFiles/ALL_BUILD.dir
+D:/SPIG/c_watcher/build/CMakeFiles/ZERO_CHECK.dir

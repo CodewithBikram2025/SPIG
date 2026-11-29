@@ -1,0 +1,10 @@
+^D:\SPIG\C_WATCHER\BUILD\CMAKEFILES\D6669D3A40E9C6416D6413867D7A51BF\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SD:/SPIG/c_watcher -BD:/SPIG/c_watcher/build --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file D:/SPIG/c_watcher/build/spig_watcher.sln
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
