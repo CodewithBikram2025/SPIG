@@ -1,0 +1,46 @@
+{
+  "version": "1.0",
+  "watched_directories": [
+    "C:/Users/HP/Downloads"
+  ],
+  "quarantine_directory": "D:/Quarantine_Test",
+  "metadata_directory": "D:/SPIG/metadata",
+  "log_file": "D:/SPIG/logs/audit.jsonl",
+  "scanner": {
+    "binary_path": "D:/SPIG/rust_scanner/target/release/spig_scanner.exe",
+    "timeout_seconds": 30,
+    "max_concurrent_scans": 4,
+    "layer3": {
+      "entropy_threshold": 7.7,
+      "compression_ratio_threshold": 100.0,
+      "strict_mode": false
+    },
+    "layer5": {
+      "decoder_memory_limit_mb": 512,
+      "decoder_timeout_seconds": 10
+    },
+    "layer6": {
+      "anomaly_score_threshold": 0.35
+    }
+  },
+  "watcher": {
+    "binary_path": "D:/SPIG/bin/spig_watcher.exe",
+    "heartbeat_interval_seconds": 5,
+    "heartbeat_timeout_seconds": 10
+  },
+  "policy": {
+    "on_malicious": "DESTROY",
+    "on_suspicious": "HOLD",
+    "on_safe": "RELEASE"
+  },
+  "registry_lockdown": {
+    "enabled": true,
+    "restore_on_shutdown": true,
+    "lockdown_state_file": "D:/SPIG/lockdown_state.json"
+  },
+  "audit": {
+    "log_rotation_enabled": true,
+    "max_log_age_days": 90,
+    "log_level": "INFO"
+  }
+}
