@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPIG — Enterprise Zero-Day Image Defense & Inspection Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/static/css/styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="min-h-screen flex flex-col bg-[#080c14] text-slate-100">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-0 z-30 px-6 py-3.5 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTab('overview')">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-600 to-sky-400 flex items-center justify-center text-white text-lg shadow-md shadow-cyan-500/20">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div>
+          <div class="font-extrabold text-base tracking-tight text-white flex items-center gap-2">
+            SPIG <span class="text-cyan-400 text-xs px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-800/60 font-mono">v2.0</span>
+          </div>
+          <div class="text-[10px] font-mono text-slate-400 tracking-wider">ZERO-DAY IMAGE DEFENSE GATEWAY</div>
+        </div>
+      </div>
+
+      <!-- Engine Status Indicators -->
+      <div class="hidden xl:flex items-center gap-4 pl-6 border-l border-slate-800 text-xs">
+        <div class="flex items-center gap-2 text-slate-300">
+          <span class="status-dot active"></span>
+          <span>Rust 6-Layer Engine: <strong class="text-emerald-400 font-mono">ONLINE</strong></span>
+        </div>
+        <div class="flex items-center gap-2 text-slate-300">
+          <span class="status-dot active"></span>
+          <span>Interception: <strong class="text-cyan-400 font-mono">TOCTOU-SAFE</strong></span>
+        </div>
+        <div class="flex items-center gap-2 text-slate-300">
+          <span class="status-dot active"></span>
+          <span>Audit Ledger: <strong class="text-purple-400 font-mono">HASH-CHAINED</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Profile & Action Controls -->
+    <div class="flex items-center gap-3">
+      <div class="hidden sm:flex flex-col items-end text-right">
+        <div id="nav-user-name" class="text-xs font-semibold text-white">Authenticating...</div>
+        <div id="nav-user-role" class="text-[10px] font-mono uppercase text-cyan-400">Loading Role...</div>
+      </div>
+
+      <div class="w-8 h-8 rounded-full bg-slate-800 border border-cyan-500/40 flex items-center justify-center text-cyan-400 text-xs font-bold">
+        <i class="fa-solid fa-user-shield"></i>
+      </div>
+
+      <button onclick="handleLogout()" title="Sign Out" class="p-2 rounded-lg bg-slate-900 border border-slate-800 hover:border-rose-500 hover:text-rose-400 text-slate-400 text-xs transition">
+        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER -->
+  <div class="flex-1 flex overflow-hidden">
+    
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="w-64 border-r border-slate-800/80 bg-slate-950/50 backdrop-blur-sm p-4 flex flex-col justify-between shrink-0">
+      <div class="space-y-6">
+        <div>
+          <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500 font-bold px-3 mb-2">Main Navigation</div>
+          <nav class="space-y-1">
+            <button onclick="navigateTab('overview')" id="nav-btn-overview" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition text-cyan-400 bg-cyan-950/40 border border-cyan-800/40">
+              <i class="fa-solid fa-chart-pie w-4"></i> Dashboard Overview
+            </button>
+            <button onclick="navigateTab('scanner')" id="nav-btn-scanner" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent">
+              <i class="fa-solid fa-magnifying-glass-arrow-right w-4"></i> Image Scan Studio
+            </button>
+            <button onclick="navigateTab('simulator')" id="nav-btn-simulator" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent">
+              <i class="fa-solid fa-biohazard w-4"></i> Zero-Day Exploit Lab
+            </button>
+          </nav>
+        </div>
+
+        <div>
+          <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500 font-bold px-3 mb-2">SecOps Enterprise</div>
+          <nav class="space-y-1">
+            <button onclick="navigateTab('quarantine')" id="nav-btn-quarantine" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent">
+              <span class="flex items-center gap-3"><i class="fa-solid fa-box-archive w-4"></i> Quarantine Vault</span>
+              <span id="badge-quarantine-count" class="text-[10px] bg-amber-950/80 text-amber-400 border border-amber-800/50 px-1.5 py-0.2 rounded font-mono">0</span>
+            </button>
+            <button onclick="navigateTab('audit')" id="nav-btn-audit" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent">
+              <i class="fa-solid fa-receipt w-4"></i> Audit Ledger Chain
+            </button>
+            <button onclick="navigateTab('policy')" id="nav-btn-policy" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent">
+              <i class="fa-solid fa-sliders w-4"></i> Policy & Engine Config
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <!-- Quick Switch Role / Demo Helper -->
+      <div class="glass-card p-3 border-slate-800 text-xs">
+        <div class="text-[10px] font-mono text-slate-500 uppercase mb-1">Active Persona</div>
+        <div class="flex items-center justify-between mb-2">
+          <span id="sidebar-role-label" class="font-bold text-white text-xs">Admin SecOps</span>
+          <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 font-mono">LIVE</span>
+        </div>
+        <button onclick="toggleDemoRole()" class="w-full py-1.5 px-2 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] text-cyan-300 font-medium transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-arrows-rotate"></i> Switch Admin / User
+        </button>
+      </div>
+    </aside>
+
+    <!-- CONTENT DISPLAY AREA -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+
+      <!-- ================= SECTION 1: OVERVIEW DASHBOARD ================= -->
+      <section id="section-overview" class="space-y-6">
+        
+        <!-- Welcome Hero Banner -->
+        <div class="glass-card p-6 border-cyan-900/30 bg-gradient-to-r from-slate-950 via-slate-900 to-cyan-950/20 relative overflow-hidden">
+          <div class="max-w-2xl space-y-2 z-10 relative">
+            <h2 class="text-2xl font-extrabold text-white">SPIG Enterprise Security Control Plane</h2>
+            <p class="text-slate-400 text-xs leading-relaxed">
+              Real-time monitoring and 6-layer deep file inspection. All intercepted image payloads are analyzed for memory corruption vulnerabilities, structural anomalies, polyglot carriers, and excessive entropy before system exposure.
+            </p>
+            <div class="pt-2 flex flex-wrap gap-3">
+              <button onclick="navigateTab('scanner')" class="btn-primary text-xs py-2">
+                <i class="fa-solid fa-magnifying-glass"></i> Inspect New Image
+              </button>
+              <button onclick="navigateTab('simulator')" class="btn-secondary text-xs py-2">
+                <i class="fa-solid fa-vial"></i> Launch Zero-Day Attack Tests
+              </button>
+            </div>
+          </div>
+          <div class="absolute right-6 -bottom-6 text-cyan-500/10 text-9xl pointer-events-none">
+            <i class="fa-solid fa-shield-virus"></i>
+          </div>
+        </div>
+
+        <!-- Metric KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="glass-card p-4 border-slate-800">
+            <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+              <span>Total Files Scanned</span>
+              <i class="fa-solid fa-file-shield text-cyan-400"></i>
+            </div>
+            <div id="stat-total-scans" class="text-2xl font-extrabold font-mono text-white">0</div>
+            <div class="text-[11px] text-cyan-400 mt-1 flex items-center gap-1">
+              <i class="fa-solid fa-bolt"></i> Real-time pipeline active
+            </div>
+          </div>
+
+          <div class="glass-card p-4 border-slate-800">
+            <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+              <span>Clean Safe Releases</span>
+              <i class="fa-solid fa-circle-check text-emerald-400"></i>
+            </div>
+            <div id="stat-safe-scans" class="text-2xl font-extrabold font-mono text-emerald-400">0</div>
+            <div class="text-[11px] text-emerald-400/80 mt-1 flex items-center gap-1">
+              <i class="fa-solid fa-arrow-right"></i> Passed all 6 validation layers
+            </div>
+          </div>
+
+          <div class="glass-card p-4 border-slate-800">
+            <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+              <span>Quarantined & Held</span>
+              <i class="fa-solid fa-shield-virus text-amber-400"></i>
+            </div>
+            <div id="stat-suspicious-scans" class="text-2xl font-extrabold font-mono text-amber-400">0</div>
+            <div class="text-[11px] text-amber-400/80 mt-1 flex items-center gap-1">
+              <i class="fa-solid fa-lock"></i> Isolated with deny-read ACL
+            </div>
+          </div>
+
+          <div class="glass-card p-4 border-slate-800">
+            <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+              <span>Malicious Neutralized</span>
+              <i class="fa-solid fa-skull-crossbones text-rose-400"></i>
+            </div>
+            <div id="stat-malicious-scans" class="text-2xl font-extrabold font-mono text-rose-400">0</div>
+            <div class="text-[11px] text-rose-400/80 mt-1 flex items-center gap-1">
+              <i class="fa-solid fa-ban"></i> Memory & parser exploit blocked
+            </div>
+          </div>
+        </div>
+
+        <!-- Secondary Performance Metrics -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="glass-card p-4 border-slate-800 flex items-center justify-between">
+            <div>
+              <div class="text-xs text-slate-400">Threat Neutralization Efficacy</div>
+              <div id="stat-neutralization-rate" class="text-xl font-bold font-mono text-white mt-0.5">100.0%</div>
+              <div class="text-[11px] text-slate-500">Fail-closed invariant prevents bypass</div>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-emerald-950/60 border border-emerald-800 flex items-center justify-center text-emerald-400 text-xl">
+              <i class="fa-solid fa-certificate"></i>
+            </div>
+          </div>
+
+          <div class="glass-card p-4 border-slate-800 flex items-center justify-between">
+            <div>
+              <div class="text-xs text-slate-400">Average Scanner Latency</div>
+              <div id="stat-avg-ms" class="text-xl font-bold font-mono text-white mt-0.5">24.5 ms</div>
+              <div class="text-[11px] text-slate-500">Zero-copy native Rust compiled pipeline</div>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-cyan-950/60 border border-cyan-800 flex items-center justify-center text-cyan-400 text-xl">
+              <i class="fa-solid fa-stopwatch"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 glass-card p-5 border-slate-800">
+            <div class="text-xs font-semibold text-white mb-4 flex items-center justify-between">
+              <span>Verdict Distribution</span>
+              <span class="text-[10px] font-mono text-slate-500">POLICY RATIO</span>
+            </div>
+            <div class="h-56 relative flex items-center justify-center">
+              <canvas id="chart-verdicts"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 glass-card p-5 border-slate-800">
+            <div class="text-xs font-semibold text-white mb-4 flex items-center justify-between">
+              <span>6-Layer Rejection Breakdown</span>
+              <span class="text-[10px] font-mono text-slate-500">DEFENSE MATRIX</span>
+            </div>
+            <div class="h-56 relative">
+              <canvas id="chart-layers"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Scans Table -->
+        <div class="glass-card p-5 border-slate-800">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Recent Interception Activity</h3>
+              <p class="text-[11px] text-slate-400">Latest files inspected through the SPIG security gateway</p>
+            </div>
+            <button onclick="loadDashboardMetrics()" class="btn-secondary text-xs py-1.5">
+              <i class="fa-solid fa-arrows-rotate"></i> Refresh
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="text-[11px] text-slate-500 uppercase border-b border-slate-800/80 bg-slate-950/40">
+                <tr>
+                  <th class="py-2.5 px-3">File Name</th>
+                  <th class="py-2.5 px-3">Format</th>
+                  <th class="py-2.5 px-3">Size</th>
+                  <th class="py-2.5 px-3">Verdict</th>
+                  <th class="py-2.5 px-3">Risk Score</th>
+                  <th class="py-2.5 px-3">Scan Time</th>
+                </tr>
+              </thead>
+              <tbody id="table-recent-scans" class="divide-y divide-slate-800/50">
+                <tr>
+                  <td colspan="6" class="py-4 text-center text-slate-500">Loading scan events...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ================= SECTION 2: IMAGE SCAN STUDIO ================= -->
+      <section id="section-scanner" class="space-y-6 hidden">
+        
+        <div>
+          <h2 class="text-xl font-extrabold text-white">6-Layer Image Inspection Studio</h2>
+          <p class="text-xs text-slate-400">Drag and drop or select image files to run native Rust structural and parser validation.</p>
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <div id="drop-zone" class="drop-zone" onclick="document.getElementById('file-input').click()">
+          <input type="file" id="file-input" class="hidden" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.ico,.tiff,.heic" onchange="handleFileSelect(event)">
+          
+          <div id="drop-zone-idle" class="space-y-3">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-cyan-950/70 border border-cyan-800/60 flex items-center justify-center text-cyan-400 text-2xl shadow-lg shadow-cyan-500/10">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-white">Drop image file here or <span class="text-cyan-400 underline">Browse Disk</span></div>
+              <div class="text-xs text-slate-400 mt-1">Supports JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC (Max 256 MiB)</div>
+            </div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-slate-900 border border-slate-800 text-[11px] text-slate-400 font-mono">
+              <i class="fa-solid fa-shield text-cyan-400"></i> Sandboxed Win32 Job Object Execution
+            </div>
+          </div>
+
+          <!-- Staged File Preview -->
+          <div id="drop-zone-selected" class="hidden space-y-3">
+            <div class="flex items-center justify-center gap-3">
+              <div id="file-preview-thumb" class="w-16 h-16 rounded-lg bg-slate-900 border border-slate-700 overflow-hidden flex items-center justify-center text-slate-500">
+                <i class="fa-solid fa-file-image text-2xl"></i>
+              </div>
+              <div class="text-left">
+                <div id="file-name-display" class="font-bold text-white text-sm">sample.jpg</div>
+                <div id="file-size-display" class="text-xs text-slate-400 font-mono">1.2 MB</div>
+                <div class="text-[10px] text-cyan-400 font-mono">Ready for 6-Layer Verification</div>
+              </div>
+            </div>
+
+            <div class="pt-2 flex justify-center gap-3">
+              <button type="button" onclick="event.stopPropagation(); startScan();" class="btn-primary text-xs py-2 px-5">
+                <i class="fa-solid fa-play"></i> Run 6-Layer Deep Scan
+              </button>
+              <button type="button" onclick="event.stopPropagation(); resetDropZone();" class="btn-secondary text-xs py-2">
+                <i class="fa-solid fa-xmark"></i> Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Scanning Radar Animation -->
+          <div id="drop-zone-scanning" class="hidden py-8 flex flex-col items-center justify-center space-y-4">
+            <div class="radar-spinner"></div>
+            <div class="text-center">
+              <div class="text-sm font-bold text-white tracking-wide">Executing 6-Layer Defense Pipeline...</div>
+              <div class="text-xs text-cyan-400 font-mono mt-1" id="scan-progress-label">Validating Structural Markers (Layer 1)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scan Verdict Container -->
+        <div id="scan-result-card" class="hidden glass-card p-6 border-slate-800 space-y-6">
+          
+          <!-- Verdict Header Banner -->
+          <div id="verdict-banner" class="p-5 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div id="verdict-icon-container" class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl">
+                <i id="verdict-icon" class="fa-solid fa-circle-check"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-mono uppercase text-slate-400">Final Policy Verdict</span>
+                  <span id="verdict-badge" class="badge-safe">SAFE</span>
+                </div>
+                <h3 id="verdict-filename" class="text-lg font-bold text-white mt-0.5">sample.jpg</h3>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-4 text-xs font-mono">
+              <div class="text-right">
+                <div class="text-slate-400">Scan Latency</div>
+                <div id="verdict-latency" class="text-white font-bold">18 ms</div>
+              </div>
+              <div class="text-right border-l border-slate-700/60 pl-4">
+                <div class="text-slate-400">Anomaly Score</div>
+                <div id="verdict-anomaly" class="text-white font-bold">0.00 / 1.00</div>
+              </div>
+              <div id="btn-download-container" class="hidden">
+                <a id="btn-download-safe" href="#" download class="btn-success text-xs py-2 flex items-center gap-2">
+                  <i class="fa-solid fa-download"></i> Download Verified Safe
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6 Layer Forensic Breakdown Grid -->
+          <div>
+            <div class="text-xs font-semibold text-white uppercase tracking-wider mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-shield-halved text-cyan-400"></i> 6-Layer Forensic Inspection Breakdown
+            </div>
+            
+            <div id="layers-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              <!-- Dynamically populated layer cards -->
+            </div>
+          </div>
+
+          <!-- SHA-256 Chain Record & Invariant Verification -->
+          <div class="p-4 rounded-lg bg-slate-950/60 border border-slate-800 text-xs font-mono space-y-1.5">
+            <div class="flex items-center justify-between text-slate-400">
+              <span>Cryptographic Invariant I2 (File Hash Verification):</span>
+              <span class="text-emerald-400 flex items-center gap-1"><i class="fa-solid fa-check"></i> MATCHED</span>
+            </div>
+            <div class="text-slate-300 break-all text-[11px]">
+              SHA-256: <span id="verdict-sha256" class="text-cyan-300">...</span>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- ================= SECTION 3: ZERO-DAY EXPLOIT LAB ================= -->
+      <section id="section-simulator" class="space-y-6 hidden">
+        
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-white">Zero-Day Image Exploit Simulator Lab</h2>
+            <p class="text-xs text-slate-400">Generate synthetic malicious payloads on-the-fly to benchmark SPIG's detection capabilities.</p>
+          </div>
+          <button onclick="runFullBenchmark()" id="btn-benchmark" class="btn-primary text-xs py-2">
+            <i class="fa-solid fa-vial-circle-check"></i> Run Full Attack Matrix Benchmark
+          </button>
+        </div>
+
+        <!-- 5 Attack Cards Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          
+          <!-- Attack 1: Malformed JPEG -->
+          <div class="glass-card p-5 border-slate-800 space-y-3 flex flex-col justify-between">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-950 text-rose-400 border border-rose-800">LAYER 1 EXPLOIT</span>
+                <span class="text-xs text-slate-500 font-mono">CVE-2020-0093</span>
+              </div>
+              <h3 class="font-bold text-white text-sm">Malformed JPEG (Buffer Over-Read)</h3>
+              <p class="text-slate-400 text-xs">
+                APP1 segment declared length is 65535 bytes, but actual data is only 10 bytes. Triggers memory out-of-bounds reads in vulnerable image parsers.
+              </p>
+            </div>
+            <div class="pt-2">
+              <button onclick="triggerSimulatorAttack('malformed_jpeg')" class="w-full btn-danger text-xs py-2 justify-center">
+                <i class="fa-solid fa-skull"></i> Test Buffer Over-Read
+              </button>
+            </div>
+          </div>
+
+          <!-- Attack 2: Decompression Bomb -->
+          <div class="glass-card p-5 border-slate-800 space-y-3 flex flex-col justify-between">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-800">LAYER 3 EXPLOIT</span>
+                <span class="text-xs text-slate-500 font-mono">DoS ATTACK</span>
+              </div>
+              <h3 class="font-bold text-white text-sm">Decompression Bomb (Zip/Png Bomb)</h3>
+              <p class="text-slate-400 text-xs">
+                Tiny 1 KB file on disk with declared dimensions expanding to 40 GB in RAM. Causes system memory exhaustion and denial of service.
+              </p>
+            </div>
+            <div class="pt-2">
+              <button onclick="triggerSimulatorAttack('decompression_bomb')" class="w-full btn-danger text-xs py-2 justify-center">
+                <i class="fa-solid fa-bomb"></i> Test Decompression Bomb
+              </button>
+            </div>
+          </div>
+
+          <!-- Attack 3: Polyglot JPEG + ZIP -->
+          <div class="glass-card p-5 border-slate-800 space-y-3 flex flex-col justify-between">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-950 text-purple-400 border border-purple-800">LAYER 4 EXPLOIT</span>
+                <span class="text-xs text-slate-500 font-mono">POLYGLOT CARRIER</span>
+              </div>
+              <h3 class="font-bold text-white text-sm">Polyglot JPEG + ZIP Container</h3>
+              <p class="text-slate-400 text-xs">
+                Valid JPEG image headers with an executable ZIP file structure appended at the end marker. Used for malware delivery and C2 stealth exfiltration.
+              </p>
+            </div>
+            <div class="pt-2">
+              <button onclick="triggerSimulatorAttack('polyglot_jpeg_zip')" class="w-full btn-danger text-xs py-2 justify-center">
+                <i class="fa-solid fa-masks-theater"></i> Test Polyglot Injection
+              </button>
+            </div>
+          </div>
+
+          <!-- Attack 4: Executable in Metadata -->
+          <div class="glass-card p-5 border-slate-800 space-y-3 flex flex-col justify-between">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-950 text-rose-400 border border-rose-800">LAYER 2 EXPLOIT</span>
+                <span class="text-xs text-slate-500 font-mono">STEALTH PE MZ</span>
+              </div>
+              <h3 class="font-bold text-white text-sm">Embedded PE Header in EXIF</h3>
+              <p class="text-slate-400 text-xs">
+                Hidden Windows Portable Executable (MZ header) concealed inside camera metadata tags to bypass standard perimeter antivirus filters.
+              </p>
+            </div>
+            <div class="pt-2">
+              <button onclick="triggerSimulatorAttack('executable_in_metadata')" class="w-full btn-danger text-xs py-2 justify-center">
+                <i class="fa-solid fa-bug"></i> Test Metadata Payload
+              </button>
+            </div>
+          </div>
+
+          <!-- Safe Baseline: Valid Safe Photo -->
+          <div class="glass-card p-5 border-slate-800 space-y-3 flex flex-col justify-between">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">CLEAN BASELINE</span>
+                <span class="text-xs text-slate-500 font-mono">PASSES ALL</span>
+              </div>
+              <h3 class="font-bold text-white text-sm">Standard Valid Safe Photo</h3>
+              <p class="text-slate-400 text-xs">
+                Fully compliant JPEG structure, clean metadata, balanced entropy, zero foreign magic headers, and flawless sandbox decode pass.
+              </p>
+            </div>
+            <div class="pt-2">
+              <button onclick="triggerSimulatorAttack('valid_safe')" class="w-full btn-success text-xs py-2 justify-center">
+                <i class="fa-solid fa-circle-check"></i> Test Safe Photo
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Benchmark Matrix Results Table -->
+        <div id="benchmark-results-container" class="hidden glass-card p-5 border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Attack Matrix Benchmark Report</h3>
+            <span class="badge-safe">100% THREAT DETECTION ACCURACY</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="text-[11px] text-slate-500 uppercase border-b border-slate-800 bg-slate-950/40">
+                <tr>
+                  <th class="py-2.5 px-3">Attack Class</th>
+                  <th class="py-2.5 px-3">Target Layer</th>
+                  <th class="py-2.5 px-3">SPIG Verdict</th>
+                  <th class="py-2.5 px-3">Anomaly Score</th>
+                  <th class="py-2.5 px-3">Scan Latency</th>
+                  <th class="py-2.5 px-3">Defense Outcome</th>
+                </tr>
+              </thead>
+              <tbody id="table-benchmark-body" class="divide-y divide-slate-800/50">
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ================= SECTION 4: QUARANTINE VAULT ================= -->
+      <section id="section-quarantine" class="space-y-6 hidden">
+        
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-white">Quarantine Security Vault</h2>
+            <p class="text-xs text-slate-400">Manage intercepted suspicious and malicious files held under restrictive deny-read ACLs.</p>
+          </div>
+          <button onclick="loadQuarantineList()" class="btn-secondary text-xs py-2">
+            <i class="fa-solid fa-arrows-rotate"></i> Refresh Quarantine
+          </button>
+        </div>
+
+        <div class="glass-card p-5 border-slate-800">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="text-[11px] text-slate-500 uppercase border-b border-slate-800 bg-slate-950/40">
+                <tr>
+                  <th class="py-2.5 px-3">File Name</th>
+                  <th class="py-2.5 px-3">SHA-256 Hash</th>
+                  <th class="py-2.5 px-3">Size</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3">Threat Reason</th>
+                  <th class="py-2.5 px-3 text-right">SecOps Actions</th>
+                </tr>
+              </thead>
+              <tbody id="table-quarantine-body" class="divide-y divide-slate-800/50">
+                <tr>
+                  <td colspan="6" class="py-4 text-center text-slate-500">Loading quarantined files...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ================= SECTION 5: AUDIT LEDGER CHAIN ================= -->
+      <section id="section-audit" class="space-y-6 hidden">
+        
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-white">Cryptographic Tamper-Evident Audit Ledger</h2>
+            <p class="text-xs text-slate-400">Append-only structured audit trail protected by SHA-256 recursive cryptographic chaining.</p>
+          </div>
+          <button onclick="runAuditVerification()" id="btn-verify-audit" class="btn-primary text-xs py-2">
+            <i class="fa-solid fa-link"></i> Verify Hash Chain Integrity
+          </button>
+        </div>
+
+        <!-- Verification Certificate Box -->
+        <div id="audit-verify-box" class="glass-card p-4 border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div id="audit-verify-icon" class="w-10 h-10 rounded-xl bg-purple-950/70 border border-purple-800 flex items-center justify-center text-purple-400 text-lg">
+              <i class="fa-solid fa-link"></i>
+            </div>
+            <div>
+              <div id="audit-verify-status" class="font-bold text-white text-xs">Chain Status: Pending Verification</div>
+              <div id="audit-verify-detail" class="text-[11px] text-slate-400">Click "Verify Hash Chain Integrity" to validate every log block against SHA-256 invariants.</div>
+            </div>
+          </div>
+          <div id="audit-verify-badge" class="badge-safe">SHA-256 LEDGER</div>
+        </div>
+
+        <!-- Search & Filter Controls -->
+        <div class="glass-card p-4 border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 flex-1 min-w-[240px]">
+            <span class="text-slate-500 text-xs"><i class="fa-solid fa-filter"></i></span>
+            <select id="audit-filter-type" onchange="loadAuditLogs()" class="bg-slate-900 border border-slate-800 text-xs text-white rounded-lg px-3 py-1.5 outline-none">
+              <option value="ALL">All Event Types</option>
+              <option value="FILE_DETECTED">FILE_DETECTED</option>
+              <option value="SCAN_STARTED">SCAN_STARTED</option>
+              <option value="SCAN_SAFE">SCAN_SAFE</option>
+              <option value="SCAN_MALICIOUS">SCAN_MALICIOUS</option>
+              <option value="RELEASED">RELEASED</option>
+              <option value="HELD">HELD</option>
+              <option value="USER_LOGIN">USER_LOGIN</option>
+            </select>
+            <input type="text" id="audit-search" oninput="loadAuditLogs()" placeholder="Search UUID, hash, or keyword..." 
+                   class="bg-slate-900 border border-slate-800 text-xs text-white rounded-lg px-3 py-1.5 outline-none flex-1">
+          </div>
+
+          <button onclick="loadAuditLogs()" class="btn-secondary text-xs py-1.5">
+            <i class="fa-solid fa-arrows-rotate"></i> Refresh Feed
+          </button>
+        </div>
+
+        <!-- Audit Table -->
+        <div class="glass-card p-5 border-slate-800">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs font-mono">
+              <thead class="text-[11px] text-slate-500 uppercase border-b border-slate-800 bg-slate-950/40">
+                <tr>
+                  <th class="py-2.5 px-3">Timestamp (UTC)</th>
+                  <th class="py-2.5 px-3">Event Type</th>
+                  <th class="py-2.5 px-3">Current Block SHA-256</th>
+                  <th class="py-2.5 px-3">Previous Link SHA-256</th>
+                  <th class="py-2.5 px-3 text-right">Raw JSON</th>
+                </tr>
+              </thead>
+              <tbody id="table-audit-body" class="divide-y divide-slate-800/50">
+                <tr>
+                  <td colspan="5" class="py-4 text-center text-slate-500 font-sans">Loading audit ledger entries...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ================= SECTION 6: POLICY & ENGINE CONFIG ================= -->
+      <section id="section-policy" class="space-y-6 hidden">
+        
+        <div>
+          <h2 class="text-xl font-extrabold text-white">SPIG Policy & Security Engine Tuning</h2>
+          <p class="text-xs text-slate-400">Configure scanner detection thresholds, sandbox resource ceilings, and quarantine policy rules.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          <!-- Config Controls Form -->
+          <div class="lg:col-span-8 glass-card p-6 border-slate-800 space-y-5">
+            <h3 class="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2">
+              <i class="fa-solid fa-sliders text-cyan-400"></i> Scanner Thresholds & Sandbox Parameters
+            </h3>
+
+            <div class="space-y-4 text-xs">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="text-slate-300 font-medium">Layer 3 Entropy Threshold (Bits per Byte)</label>
+                  <span id="label-entropy" class="font-mono text-cyan-400 font-bold">7.85</span>
+                </div>
+                <input type="range" id="input-entropy" min="7.0" max="8.0" step="0.01" value="7.85" 
+                       oninput="document.getElementById('label-entropy').innerText = this.value"
+                       class="w-full accent-cyan-400">
+                <p class="text-[11px] text-slate-500 mt-1">High entropy indicates steganography, encrypted payloads, or non-image content.</p>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="text-slate-300 font-medium">Decompression Compression Ratio Limit</label>
+                  <span id="label-compression" class="font-mono text-cyan-400 font-bold">1000.0x</span>
+                </div>
+                <input type="range" id="input-compression" min="50" max="2000" step="10" value="1000" 
+                       oninput="document.getElementById('label-compression').innerText = this.value + 'x'"
+                       class="w-full accent-cyan-400">
+                <p class="text-[11px] text-slate-500 mt-1">Rejects zip bombs and extreme memory expansion attacks.</p>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="text-slate-300 font-medium">Layer 6 Anomaly Score Tolerance</label>
+                  <span id="label-anomaly" class="font-mono text-cyan-400 font-bold">0.35</span>
+                </div>
+                <input type="range" id="input-anomaly" min="0.1" max="0.9" step="0.05" value="0.35" 
+                       oninput="document.getElementById('label-anomaly').innerText = this.value"
+                       class="w-full accent-cyan-400">
+                <p class="text-[11px] text-slate-500 mt-1">Composite threat threshold across all layer metrics.</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div>
+                  <label class="block text-slate-300 font-medium mb-1">Sandbox Memory Cap (MB)</label>
+                  <input type="number" id="input-memory-limit" value="512" 
+                         class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-white font-mono outline-none">
+                </div>
+                <div>
+                  <label class="block text-slate-300 font-medium mb-1">Sandbox Timeout (Seconds)</label>
+                  <input type="number" id="input-timeout" value="10" 
+                         class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-white font-mono outline-none">
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-800 flex justify-end">
+              <button onclick="savePolicyConfig()" class="btn-primary text-xs py-2">
+                <i class="fa-solid fa-floppy-disk"></i> Save & Apply Configuration
+              </button>
+            </div>
+          </div>
+
+          <!-- Windows System Hardening Status -->
+          <div class="lg:col-span-4 glass-card p-6 border-slate-800 space-y-4">
+            <h3 class="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2">
+              <i class="fa-brands fa-windows text-blue-400"></i> Windows Explorer Hardening
+            </h3>
+            
+            <p class="text-xs text-slate-400">
+              SPIG hardens Windows Explorer to prevent automatic code execution when users browse directories.
+            </p>
+
+            <div class="space-y-3 pt-2 text-xs">
+              <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between">
+                <div>
+                  <div class="font-bold text-white">Disable Thumbnails</div>
+                  <div class="text-[10px] text-slate-500">Stops GDI+ parsing exploits</div>
+                </div>
+                <span class="badge-safe">ENFORCED</span>
+              </div>
+
+              <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between">
+                <div>
+                  <div class="font-bold text-white">Disable Preview Handlers</div>
+                  <div class="text-[10px] text-slate-500">Prevents preview pane triggers</div>
+                </div>
+                <span class="badge-safe">ENFORCED</span>
+              </div>
+
+              <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between">
+                <div>
+                  <div class="font-bold text-white">Icons Only Mode</div>
+                  <div class="text-[10px] text-slate-500">Forces generic file glyphs</div>
+                </div>
+                <span class="badge-safe">ENFORCED</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- RAW JSON MODAL -->
+  <div id="modal-json" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-2xl p-6 border-slate-700 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-mono font-bold text-cyan-400 uppercase">Audit Entry Raw JSON</h3>
+        <button onclick="closeJsonModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="code-box max-h-96 overflow-y-auto">
+        <pre id="modal-json-content">Loading...</pre>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
